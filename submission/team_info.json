@@ -1,30 +1,30 @@
 {
-    "team_number": -1,
-    "team_name": "",
+    "team_number": 21,
+    "team_name": "The Solvables",
     "team_members": [
         {
-            "name": "",
-            "discord_username": "",
-            "eid": "",
-            "email": ""
+            "name": "Duc Anh Dang",
+            "discord_username": "billyy0806",
+            "eid": "dd36956",
+            "email": "ducanh06@utexas.edu"
         },
         {
-            "name": "",
-            "discord_username": "",
-            "eid": "",
-            "email": ""
+            "name": "Marvin Luo",
+            "discord_username": "marvinluo123",
+            "eid": "ml53547",
+            "email": "marvinluo123@utexas.edu"
         },
         {
-            "name": "",
-            "discord_username": "",
-            "eid": "",
-            "email": ""
+            "name": "Shubhranshu Mishr",
+            "discord_username": "shrubby16",
+            "eid": "sm59327",
+            "email": "shu.mishra@utexas.edu"
         },
         {
-            "name": "",
-            "discord_username": "",
-            "eid": "",
-            "email": ""
+            "name": "Andy Nguyen",
+            "discord_username": "vp1blopd",
+            "eid": "ann2465",
+            "email": "ann2465@utexas.edu"
         }
     ]
 }
