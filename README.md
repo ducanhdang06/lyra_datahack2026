@@ -1,49 +1,87 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/vN7Ym3SQ)
-# DataHack2026
+# DataHack 2026 — Team 21: The Solvables
 
-Official repository for DataHack 2026
+**UT Austin DataHack 2026** competition submission. Two ML tasks on music streaming behavioral data.
 
-## Getting Started
+**Results:** 1st place in Task 1 (skip prediction) with **0.808 accuracy** across all competing teams. 15th place in Task 2.
 
-1. Join the [Discord Server](https://discord.gg/fUerVrUDnq) for resources, announcements, questions, etc.
-2. Add your teammates to this repo (Settings -> Collaborators -> Add people)
-3. Update `submission/team_info.json` with your team name, number, and members! We need this to score your submission!
-4. For details on how to use GitHub/Git, click [here](https://medium.com/@lahari.kethinedi/github-a-step-by-step-guide-from-clone-to-push-ffad25b6313a)
+**Team:** Duc Anh Dang, Marvin Luo, Shubhranshu Mishra, Andy Nguyen
 
-## File Structure
+---
 
-- `data/` see Problem Description linked on the Discord Server for more details on the data and features
-  - `README.md` instructions on how to download the csv files
-  - After downloading/unzipping the data, you should have the following files:
-  - `streaming_sessions_train.csv` historical listening sessions with full skip labels (training data for Task 1)
-  - `streaming_sessions_holdout.csv` sessions where the last skip label is hidden (your Task 1 test set)
-  - `users_train.csv` user profiles with future CLV labels (training data for Task 2)
-  - `users_holdout.csv` at-risk user profiles without CLV labels (your Task 2 test set)
-  - `tracks.csv` track metadata and audio features
-- `submission/` see 'Submission' for more details
-  - `team_info.json`
-  - `streaming_sessions_submission.csv`
-  - `users_submission.csv`
-  - `slides.pptx`
-  - *Note: please do not add/remove any files in this directory!*
-- `README.md`
-- `<any code you write>`
-- `<any folders you add>`
+## Problem Overview
 
-## Submission
+### Task 1 — Skip Prediction
+Given a user's listening session history, predict whether the **last track** will be skipped.
 
-Please update, commit, ***and push*** the following files to your GitHub Classroom repo:
+**Dataset:** 269K training sessions across 1M+ unique tracks with audio features (energy, valence, tempo, etc.)
 
-**Due at 3:30 pm:**
+**Approach:**
+- Engineer session-level history features: skip rate, skip/play streaks, recency-weighted skip rates (last 3/5 tracks)
+- Aggregate audio features of prefix tracks into per-session vectors
+- Apply **MiniBatchKMeans (k=20)** clustering on session features to capture listening "modes"
+- Derive cluster-based user affinity features: P(cluster|user) distribution and entropy (measures how specialized vs. eclectic a user's behavior is)
+- Train **HistGradientBoostingClassifier** with grouped cross-validation (prevents user leakage) and tuned probability threshold
+- Model selector: keep cluster-augmented features only if they validate ≥ baseline
 
-- `submission/team_info.json`: Team name, number, and members
-- `submission/streaming_sessions_submission.csv`: Skip predictions (0 or 1) for each holdout session. These should correspond to the sessions in `data/streaming_sessions_holdout.csv`.
-- `submission/users_submission.csv`: Promotion selections (at most 125 ones and at least 375 zeros) for holdout users where 1 indicates a promotion. These should correspond to the users in `data/users_holdout.csv`.
-- **Note: PLEASE DO NOT CHANGE/ADD/REMOVE COLUMNS OR ROWS IN EITHER CSV**
-- *Note: we will pull all your repos at exactly 3:30 pm, so any changes to your csv files pushed after that won't be counted towards your submission!*
+### Task 2 — Promotion Allocation via CLV Prediction
+Predict **future customer lifetime value** for 500 at-risk users, then select exactly **125** for a budget-constrained promotion.
 
-**Due at 4:00 pm:**
+**Dataset:** 4,500 users with known future CLV, demographic + behavioral features
 
-- `submission/slides.pptx`: Presentation slides
-- Code: Please submit what you used to analyze the data and generate your `submission/*.csv` files. This should be well commented/readable.
-- *Note: your repo will lock at 4:00 pm, so please push your final slides/code before then!*
+**Approach:**
+- Engineer behavior intensity ratios: `likes_per_play`, `uniques_per_play`, `skip_x_play`
+- Clip age to plausible range [13, 90] with outlier flag
+- Train **Ridge regression (α=6.0)** with median imputation and one-hot encoding for categoricals
+- Rank 500 holdout users by predicted CLV → select top 125
+
+**Result:** Top 125 users capture ~54% of total predicted CLV.
+
+---
+
+## Repository Structure
+
+```
+solution.py               # Main pipeline (Tasks 1 + 2)
+requirements.txt          # Python dependencies
+submission/
+  team_info.json          # Team metadata
+  streaming_sessions_submission.csv   # Task 1 predictions
+  users_submission.csv    # Task 2 promotion selections
+  slides.pptx             # Competition presentation
+outputs_combined/
+  task1_predictions_diagnostic.csv
+  problem1_cluster_size_and_skip_rate.png
+  problem1_entropy_diagnostics.png
+  users_scored_ridge.csv
+data/
+  README.md               # Instructions to download raw data CSVs
+```
+
+---
+
+## How to Run
+
+```bash
+pip install -r requirements.txt
+
+# Download data CSVs per data/README.md, then:
+python solution.py --data-dir data --submission-dir submission --work-dir outputs_combined
+
+# Optionally show plots interactively:
+python solution.py --show-plots
+```
+
+**Python 3.9+** required.
+
+---
+
+## Key Design Decisions
+
+| Decision | Rationale |
+|---|---|
+| Cluster-augmented features | Simple averages miss that users have distinct "listening modes" |
+| User cluster entropy | Quantifies behavioral consistency — specialized listeners have lower entropy |
+| Grouped train/val split | Prevents the same user leaking into both train and validation |
+| Threshold tuning (0.2–0.8) | Default 0.5 is suboptimal given class imbalance in skip labels |
+| Ridge for CLV | Regularized linear model avoids overfitting on 4,500 training samples |
+| MiniBatchKMeans | Scales efficiently to 269K sessions |

@@ -1,6 +1,7 @@
 .DS_Store
 data/*
 !data/README.md
+.claude/
 datasets
 
 # Byte-compiled / optimized / DLL files
